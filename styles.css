@@ -212,6 +212,14 @@ input[type="color"] {
   margin-right: 2px;
 }
 .brand em { font-style: normal; color: var(--accent); }
+.brand .caret { color: var(--muted); font-size: 10px; }
+
+/* Export is the one filled button, in two parts: the action, and an arrow
+   that opens the list of everything it can export. */
+.split { display: inline-flex; flex: none; margin-left: auto; }
+.split button + button { margin-left: 1px; }
+.split button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split button:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 6px; padding-right: 6px; }
 
 .sep { width: 1px; height: 22px; background: var(--line); flex: none; }
 
@@ -255,11 +263,10 @@ input[type="color"] {
 }
 
 #status {
-  margin-left: auto;
   color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
-  padding-left: 12px;
+  padding-left: 8px;
 }
 
 .muted { color: var(--muted); }
@@ -876,6 +883,57 @@ dialog p { margin: 0 0 14px; font-size: 12px; }
 .handoff-grid small { font-weight: 400; color: var(--muted); font-size: 11px; }
 
 .handoff-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+.handoff-tier { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- menus ---------- */
+
+/* A menu is a child of the body, shown where its button is. Closed, it is
+   not on screen at all; open, it is the same element in both the popover
+   and the non-popover case. */
+.menu {
+  display: none;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 60;
+  min-width: 230px;
+  padding: 5px;
+  overflow: visible;
+  color: var(--text);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  backdrop-filter: blur(var(--blur)) saturate(180%);
+  border: 1px solid var(--glass-line);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow);
+}
+.menu.open { display: block; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menu { background: var(--panel); }
+}
+
+.menu [role="menuitem"] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  padding: 5px 8px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font-size: 12px;
+}
+.menu [role="menuitem"]:hover,
+.menu [role="menuitem"]:focus-visible { background: var(--control-hover); border-color: transparent; }
+.menu [role="menuitem"]:active { transform: none; }
+.menu-key, .menu-detail { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.menu-detail { font-variant-numeric: tabular-nums; }
+.menu-sep { height: 1px; margin: 5px 6px; background: var(--control-line); }
 
 @media (max-width: 1000px) {
   /* A narrow window cannot hold the strip on one line without hiding

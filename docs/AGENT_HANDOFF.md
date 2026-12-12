@@ -2,7 +2,7 @@
 
 This is the point of the tool. The person arranging the panel is increasingly handing the result to a vision-capable agent, and the agent has to be able to tell the design from the reasoning about the design.
 
-The Handoff button produces four files. One click each — browsers block multiple automatic downloads, so nothing is fired behind your back.
+The **Export** button in the top bar produces these files: click it for the same export as last time, or open its ▾ list to choose one. **Handoff…** in that list opens a window with all four and a copyable brief. One click each — browsers block multiple automatic downloads, so nothing is fired behind your back.
 
 ## The four files
 
@@ -13,7 +13,7 @@ The Handoff button produces four files. One click each — browsers block multip
 | `layout.json` | the exact contract | the geometry. Canvas, units, assets, items, notes, order. |
 | `notes.md` | the brief | the conversation. What was decided and why. |
 
-The PNGs come out at 1×, 2× or 3× the canvas scale. The size is shown in the Handoff panel before you click anything.
+The PNGs come out at 1×, 2× or 3× the canvas scale. The Export ▾ list and the Handoff window both show the pixel size before you click anything.
 
 ## Clean and annotated: why there are two
 

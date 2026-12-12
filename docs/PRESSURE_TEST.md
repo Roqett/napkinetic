@@ -29,10 +29,12 @@ A new window, nothing cached.
 
 1. Open `https://roqett.github.io/napkinetic/`. **Do not touch anything for five
    seconds.** Is the welcome text whole? Is it obvious what to do first?
-2. **Find Save, Open and Handoff without scrolling or widening the window.** If
-   you have to hunt for them, that is a finding — they are the three buttons a
-   person needs before they have anything worth keeping.
-3. **Import folder…** with the big folder on it. Start a timer.
+2. **Find Save, Open and Handoff without scrolling or widening the window.**
+   Save and Open are in the Napkinetic menu at the top left; Handoff is in
+   the list under **Export ▾**. If you have to hunt for them, that is a
+   finding — they are the three a person needs before they have anything
+   worth keeping.
+3. **Import folder…** (in the Napkinetic menu) with the big folder on it. Start a timer.
 4. Drag one of the large images onto the canvas.
 
 **Should:** open fitted to the whole board; the import completes and the tray
@@ -48,7 +50,7 @@ fills; dragging a 4000 px asset is smooth enough to place it precisely.
 2. Place about eight assets. Use an alignment guide and equal spacing at least
    twice.
 3. Add two notes and one text box.
-4. **Handoff**, then **PNG** at 3×.
+4. Open **Export ▾** and choose **PNG 3×**.
 
 **Should:** the guides snap and the distance labels read sensibly; the clean
 PNG has no notes; the annotated one does; `layout.json` numbers match the

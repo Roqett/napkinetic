@@ -50,14 +50,16 @@ The chrome is dark, quiet and glassy — translucent panels over a soft wallpape
 
 ## Using it
 
-1. **Import** a folder of images. They land in the tray on the left, grouped by folder, searchable.
+1. **Import** a folder of images: drop it anywhere on the page, or choose **Import folder…** from the Napkinetic menu at the top left. They land in the tray on the left, grouped by folder, searchable.
 2. **Set the canvas**: width, height, unit and scale in the strip at the top left. The scale is how many pixels one unit is worth — a 214 pt panel at 2× is a 428 px grid.
 3. **Place** an asset by dragging it from the tray onto the canvas, or by clicking it to drop it in the middle. It arrives at its own size — set **Asset ratio** to `2` if your files are `@2x` artwork.
 4. **Arrange**: drag to move, corner handle to resize, the circle above the item to rotate (hold <kbd>Shift</kbd> for 15° steps). Shift-click several objects, or drag a box on empty canvas, and they move as one group; a locked object stays where it is. The inspector shows the value in canvas units *and* in board pixels, the way the Redline board always did.
 5. **Type** the exact numbers into the inspector when the pixels are not enough.
 6. **Set the background** if the board is not a light grey: a solid colour, a checker, or one of your own images. A faint **underlay** of any image from the tray can sit under the artwork as a tracing aid — like the grid, it never reaches the exported PNG.
 7. **Add notes** where a decision needs explaining.
-8. **Hand it over**: the Handoff button gives you the four files.
+8. **Hand it over**: the **Export** button gives you the files. Click it for the same export as last time, or open its ▾ to choose.
+
+The Napkinetic menu at the top left holds the things you do once in a while: **New**, **Open**, **Save**, **History** and **Import folder…**. **Save** is also <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd>, and **Open** is <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>O</kbd>.
 
 ## Blocks, symbols and colour
 
@@ -73,7 +75,7 @@ Shortcuts are in [docs/SHORTCUTS.md](docs/SHORTCUTS.md). The file format is in [
 
 ## The handoff
 
-The **Handoff** button produces four files, one click each — browsers block multiple automatic downloads, so nothing is fired behind your back:
+The **Export** button and its ▾ menu produce the handoff files. The menu lists `layout.png` at 1×, 2× or 3× (with the pixel size of each), the annotated PNG, `layout.json` and `notes.md`; **Handoff…** opens a window with all four and a copyable brief. Browsers block multiple automatic downloads, so nothing is fired behind your back:
 
 | File | What it is |
 |---|---|
@@ -102,7 +104,7 @@ They are never merged. The JSON keeps them apart, and so does the export.
 The board is the work, so losing it is not an option. Napkinetic keeps it
 in the browser's own storage and is careful about it:
 
-- **Every change is snapshotted.** The **History** button lists the versions
+- **Every change is snapshotted.** **History**, in the Napkinetic menu, lists the versions
   with their times and item counts, and any of them can be restored.
   Restoring keeps the board you have now in the history too.
 - **A second tab cannot overwrite you.** If another tab saves a newer board,
@@ -123,7 +125,7 @@ because a real 34-magnet Redline layout was lost to exactly this failure.
 It is probably in a different browser. The board is kept by the browser you
 made it in — Chrome, Safari and Firefox each hold their own copy — so opening
 the site in another one shows a blank canvas rather than losing anything. The
-**History** button lists every version from *that* browser, and **Save** writes
+**History**, in the Napkinetic menu, lists every version from *that* browser, and **Save** writes
 a file you can open anywhere.
 
 Something wrong? [Open an issue](https://github.com/Roqett/napkinetic/issues) —
@@ -131,7 +133,7 @@ a screenshot and your browser version is enough.
 
 ## Privacy
 
-Everything stays on your machine. The page loads nothing from the network, sends nothing anywhere, and keeps no analytics. The board and its images live in your browser's own storage (IndexedDB) so that reopening the page restores it. You can wipe that with **New** or by clearing site data.
+Everything stays on your machine. The page loads nothing from the network, sends nothing anywhere, and keeps no analytics. The board and its images live in your browser's own storage (IndexedDB) so that reopening the page restores it. You can wipe that with **New**, in the Napkinetic menu, or by clearing site data.
 
 That is enforced rather than intended. A content security policy in `index.html` allows no connection of any kind, no inline script and no remote image, and `js/sanity.js` refuses a network call even if a later change adds one by mistake. If you keep the board in one of your own GitHub Pages repositories, remember that every project under `username.github.io` shares one browser origin: the same storage, the same page can read it.
 
@@ -139,7 +141,7 @@ SVG files are loaded through `<img>`, so they cannot run scripts. Text from file
 
 ## The browser
 
-Current Chrome, Safari and Firefox. Firefox has no `webkitGetAsEntry`, so folder drops there use the File System Access API instead; the **Import folder…** button works everywhere.
+Current Chrome, Safari and Firefox. Firefox has no `webkitGetAsEntry`, so folder drops there use the File System Access API instead; **Import folder…**, in the Napkinetic menu, works everywhere.
 
 The automated suite runs in Chrome and Firefox; Safari has a different code path for folder drops and is checked by hand. [docs/PRESSURE_TEST.md](docs/PRESSURE_TEST.md) is the twenty-minute version, and is worth running before pointing anyone at the app.
 

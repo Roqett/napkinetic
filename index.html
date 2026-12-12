@@ -20,7 +20,7 @@
 <div id="app">
 
   <header id="toolbar">
-    <div class="brand">Napkin<em>etic</em></div>
+    <button type="button" id="app-menu-button" class="brand" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu" aria-label="Napkinetic file menu" title="File: New, Open, Save, History, Import folder">Napkin<em>etic</em><span class="caret" aria-hidden="true">▾</span></button>
 
     <div class="sep" role="separator"></div>
 
@@ -51,7 +51,6 @@
     <div class="sep" role="separator"></div>
 
     <div class="toolgroup" role="group" aria-label="Create">
-      <button type="button" data-act="import" title="Import a folder of images">Import folder…</button>
       <button type="button" data-act="addtext" title="Add a text box — design content, included in the clean PNG">+ Text</button>
       <button type="button" data-act="addnote" title="Add a note — commentary, never part of the design">+ Note</button>
     </div>
@@ -65,18 +64,9 @@
 
     <div class="sep" role="separator"></div>
 
-    <div class="toolgroup" role="group" aria-label="Project">
-      <button type="button" data-act="new" title="Clear the board">New</button>
-      <button type="button" data-act="save" title="Download the project as .napkin.json">Save</button>
-      <button type="button" data-act="open" title="Open a .napkin.json project">Open</button>
-      <button type="button" data-act="history" title="Recover an earlier version of this board">History</button>
-      <button type="button" data-act="exportpng" class="primary" title="Export the clean PNG — no notes, no UI">PNG</button>
-      <select id="export-tier" aria-label="Export size">
-        <option value="1">1×</option>
-        <option value="2" selected>2×</option>
-        <option value="3">3×</option>
-      </select>
-      <button type="button" data-act="handoff" title="Handoff: clean PNG, annotated PNG, layout.json and notes.md">Handoff</button>
+    <div class="split" role="group" aria-label="Export">
+      <button type="button" id="export-main" data-act="exportpng" class="primary" title="Export the clean PNG">Export</button>
+      <button type="button" id="export-menu-button" class="primary" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" aria-label="Choose what to export" title="Choose what to export">▾</button>
     </div>
 
     <span id="status" role="status" aria-live="polite">Ready</span>
@@ -87,7 +77,7 @@
     <input id="search" type="search" placeholder="Filter assets…" aria-label="Filter assets" autocomplete="off">
     <div id="tray-scroll"></div>
     <div id="tray-blocks"></div>
-    <p id="tray-empty" class="hint">Drop a folder of images anywhere on this page, or use <b>Import folder…</b>.<br>PNG, JPEG, WebP, SVG and GIF.</p>
+    <p id="tray-empty" class="hint">Drop a folder of images anywhere on this page, or choose <b>Import folder…</b> from the Napkinetic menu, top left.<br>PNG, JPEG, WebP, SVG and GIF.</p>
   </aside>
 
   <main id="main">
@@ -127,6 +117,28 @@
 
 </div>
 
+<!-- The menus are children of the body, not of the toolbar, so the toolbar's
+     scroll and blur cannot clip or trap them. -->
+<div id="file-menu" class="menu" role="menu" aria-labelledby="app-menu-button" popover>
+  <button type="button" role="menuitem" data-act="new" title="Clear the board. The images stay in the tray, and the board you have now is kept in the history">New</button>
+  <button type="button" role="menuitem" data-act="open" aria-keyshortcuts="Meta+O Control+O" title="Open a .napkin.json project">Open…<span class="menu-key" aria-hidden="true" data-mac="⌘O" data-other="Ctrl+O"></span></button>
+  <button type="button" role="menuitem" data-act="save" aria-keyshortcuts="Meta+S Control+S" title="Download the project as .napkin.json">Save…<span class="menu-key" aria-hidden="true" data-mac="⌘S" data-other="Ctrl+S"></span></button>
+  <button type="button" role="menuitem" data-act="history" title="Recover an earlier version of this board">History</button>
+  <div class="menu-sep" role="separator"></div>
+  <button type="button" role="menuitem" data-act="import" title="Import a folder of images">Import folder…</button>
+</div>
+
+<div id="export-menu" class="menu" role="menu" aria-labelledby="export-menu-button" popover>
+  <button type="button" role="menuitem" data-export="clean" data-tier="1">PNG 1×<small class="menu-detail" data-export-size="1"></small></button>
+  <button type="button" role="menuitem" data-export="clean" data-tier="2">PNG 2×<small class="menu-detail" data-export-size="2"></small></button>
+  <button type="button" role="menuitem" data-export="clean" data-tier="3">PNG 3×<small class="menu-detail" data-export-size="3"></small></button>
+  <button type="button" role="menuitem" data-export="annotated" title="The same board with the notes visible">Annotated PNG<small class="menu-detail" data-export-size="annotated"></small></button>
+  <div class="menu-sep" role="separator"></div>
+  <button type="button" role="menuitem" data-export="json">layout.json<small class="menu-detail">the machine contract</small></button>
+  <button type="button" role="menuitem" data-export="notes">notes.md<small class="menu-detail">the brief for a human or an agent</small></button>
+  <button type="button" role="menuitem" data-act="handoff" title="Handoff: clean PNG, annotated PNG, layout.json and notes.md, and a copyable brief">Handoff…</button>
+</div>
+
 <div id="storage-warning" hidden role="alert">
   <b>Autosave is not available here.</b>
   <span id="storage-warning-detail"></span>
@@ -154,6 +166,11 @@
 <dialog id="handoff-dialog" aria-labelledby="handoff-title">
   <h2 id="handoff-title">Handoff</h2>
   <p class="muted">Four files, one click each. Browsers block multiple automatic downloads, so nothing is fired for you.</p>
+  <p class="handoff-tier">PNG size <select id="export-tier" aria-label="Export size">
+    <option value="1">1×</option>
+    <option value="2" selected>2×</option>
+    <option value="3">3×</option>
+  </select></p>
   <div class="handoff-grid">
     <button type="button" data-export="clean">layout.png<small>the clean design — no notes</small></button>
     <button type="button" data-export="annotated">layout-annotated.png<small>the same board with the notes visible</small></button>
@@ -191,6 +208,7 @@
 <input id="json-input" type="file" accept=".json,application/json" hidden>
 
 <script src="js/core.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/sanity.js"></script>
 <script src="js/units.js"></script>
 <script src="js/state.js"></script>

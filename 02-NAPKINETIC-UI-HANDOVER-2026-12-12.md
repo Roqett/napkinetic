@@ -125,6 +125,15 @@ not all three skins. The review's order is the right order.
 Top-bar width rule: `flex-wrap: nowrap`, fixed height, and a “…” overflow menu below
 ~900 px. Delete the `@media (max-width: 1000px) { #toolbar { flex-wrap: wrap } }` rule.
 
+**Progress**
+
+- **Step 1 is done (2026-12-12):** the File menu (`js/menu.js`, shared by every menu to
+  come) and the Export split. The bar went from 16 buttons to 10. **Not done in step 1,
+  on purpose:** the one-row rule above. The canvas fields, the view controls, + Text,
+  + Note and Undo/Redo are still in the bar, so the wrap rule stays until the “…” menu
+  exists. Import folder is in the File menu only; the tray-header “+” from the review is
+  left for the tool-palette step. The five owner decisions in §2 are still open.
+
 ---
 
 ## 5. Acceptance gates

@@ -4,7 +4,7 @@
 
 | Action | How |
 |---|---|
-| Import a folder | drop it anywhere on the page, or **Import folder…** |
+| Import a folder | drop it anywhere on the page, or **Import folder…** in the Napkinetic menu, top left |
 | Place an asset | drag it from the tray onto the canvas |
 | Place an asset in the middle | click it in the tray (a double click places one, not two) |
 | Select | click the item |
@@ -29,9 +29,11 @@
 | <kbd>Shift</kbd> + arrows | nudge by ten units |
 | <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Z</kbd> | undo |
 | <kbd>⇧</kbd> + <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Z</kbd> | redo |
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd> | save the project |
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>O</kbd> | open a project |
 | <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>D</kbd> | duplicate the selection |
 | <kbd>Delete</kbd> / <kbd>Backspace</kbd> | delete the selection |
-| <kbd>Esc</kbd> | deselect |
+| <kbd>Esc</kbd> | deselect, or close the open menu |
 | <kbd>Alt</kbd>/<kbd>Option</kbd> while dragging | ignore snapping for that move |
 
 One canvas unit is one unit of the canvas: a point on a pt canvas, a millimetre on a mm canvas.
@@ -50,4 +52,17 @@ These are the decisions that are not obvious, written down once:
 - **Undo** keeps fifty steps. A drag is one step, not four hundred. Holding an arrow key is one step.
 - **Locked** items can still be selected and inspected, but not moved, resized or rotated. In a group, a locked object keeps its place while the rest move.
 - **A group is not a container.** Selecting several objects lets them move and nudge as one rigid unit; there is no group object in the file, and resizing and rotating stay one object at a time.
-- **New** clears the board. The imported images stay in the tray, and the saved copy in the browser is cleared too.
+- **New**, in the Napkinetic menu, clears the board. The imported images stay in the tray, and the saved copy in the browser is cleared too.
+
+## Menus
+
+The Napkinetic menu (top left) and the list under **Export ▾** work the same way from the keyboard:
+
+| Key | What it does |
+|---|---|
+| <kbd>↓</kbd> / <kbd>↑</kbd> on the button | open the menu on its first or last item |
+| <kbd>↓</kbd> <kbd>↑</kbd> | move through the items, wrapping at each end |
+| <kbd>Home</kbd> / <kbd>End</kbd> | first or last item |
+| <kbd>Enter</kbd> / <kbd>Space</kbd> | run the item |
+| <kbd>Esc</kbd> | close the menu and return to its button |
+| <kbd>Tab</kbd> | leave the menu, which closes |

@@ -317,6 +317,198 @@ frame.addEventListener("load", async function () {
 
       noteForText.text = original;
     }
+
+    /* --- the File menu and the Export menu ---
+       New, Open, Save, History and Import folder live in the File menu now,
+       and every export comes from one Export button. A menu is only usable
+       from the keyboard if it takes focus, moves with the arrows and gives
+       the focus back, so that is what this checks: once with the popover
+       API the page has, and once with that API hidden, which is the path a
+       browser without it takes. */
+    const d = w.document;
+    const fileTrigger = d.getElementById("app-menu-button");
+    const fileMenu = d.getElementById("file-menu");
+    const exportTrigger = d.getElementById("export-menu-button");
+    const exportMenu = d.getElementById("export-menu");
+    const fileItems = function () { return Array.prototype.slice.call(fileMenu.querySelectorAll('[role="menuitem"]')); };
+    const shown = function (menu) { return menu.classList.contains("open") && menu.getClientRects().length > 0; };
+    const pressOn = function (target, key, mods) {
+      const event = new w.KeyboardEvent("keydown", Object.assign({ key: key, bubbles: true, cancelable: true }, mods || {}));
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const pause = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+    log("the file actions are in one menu, and no longer on the bar",
+      fileMenu.getAttribute("role") === "menu" &&
+      ["new", "open", "save", "history", "import"].every(function (act) {
+        return fileItems().some(function (item) { return item.dataset.act === act; });
+      }) &&
+      d.querySelectorAll('#toolbar [data-act="new"], #toolbar [data-act="open"], #toolbar [data-act="save"], ' +
+        '#toolbar [data-act="history"], #toolbar [data-act="import"]').length === 0);
+    log("a menu button announces the menu it opens",
+      fileTrigger.getAttribute("aria-haspopup") === "menu" && fileTrigger.getAttribute("aria-expanded") === "false" &&
+      exportTrigger.getAttribute("aria-haspopup") === "menu");
+
+    const menuBehaviour = function (label) {
+      fileTrigger.click();
+      const opened = shown(fileMenu) && fileTrigger.getAttribute("aria-expanded") === "true" && d.activeElement === fileItems()[0];
+      pressOn(d.activeElement, "ArrowDown");
+      const down = d.activeElement === fileItems()[1];
+      pressOn(d.activeElement, "End");
+      const end = d.activeElement === fileItems()[fileItems().length - 1];
+      pressOn(d.activeElement, "ArrowDown");
+      const wraps = d.activeElement === fileItems()[0];
+      pressOn(d.activeElement, "Home");
+      const home = d.activeElement === fileItems()[0];
+      log(label + ": a menu opens onto its first item and the arrows move through it",
+        opened && down && end && wraps && home,
+        "opened=" + opened + " down=" + down + " end=" + end + " wraps=" + wraps + " home=" + home);
+
+      pressOn(d.activeElement, "Escape");
+      log(label + ": Esc closes the menu and returns focus to its button",
+        !shown(fileMenu) && fileTrigger.getAttribute("aria-expanded") === "false" && d.activeElement === fileTrigger);
+
+      fileTrigger.click();
+      d.body.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+      log(label + ": a press outside closes the menu", !shown(fileMenu) && fileTrigger.getAttribute("aria-expanded") === "false");
+
+      /* A press on the menu's own button closes the menu. The click that
+         follows the press must not open it again. */
+      fileTrigger.click();
+      fileTrigger.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+      fileTrigger.click();
+      log(label + ": pressing the button again closes the menu, once", !shown(fileMenu));
+
+      /* Tab leaves a menu for the control after its button, and Shift+Tab
+         for the one before it. */
+      fileTrigger.click();
+      const tabbed = pressOn(d.activeElement, "Tab");
+      const afterTab = d.activeElement === d.getElementById("c-width") && !shown(fileMenu);
+      exportTrigger.click();
+      pressOn(d.activeElement, "Tab", { shiftKey: true });
+      const backwards = d.activeElement === d.getElementById("export-main") && !shown(exportMenu);
+      log(label + ": Tab leaves the menu for the next control, and Shift+Tab for the one before",
+        tabbed && afterTab && backwards,
+        "after Tab=" + (afterTab ? "c-width" : "other") + " after Shift+Tab=" + (backwards ? "export-main" : "other"));
+    };
+    const hasPopover = typeof w.HTMLElement.prototype.showPopover === "function";
+    menuBehaviour(hasPopover ? "with the popover API" : "without a popover API");
+
+    /* The items run the actions they name. */
+    const picker = d.getElementById("json-input");
+    const realPickerClick = picker.click;
+    const opened = { import: 0, open: 0 };
+    const realFolderPicker = MN.assets.openFolderPicker;
+    picker.click = function () { opened.open += 1; };
+    MN.assets.openFolderPicker = function () { opened.import += 1; };
+    fileTrigger.click();
+    fileItems().filter(function (item) { return item.dataset.act === "import"; })[0].click();
+    log("Import folder in the menu opens the folder picker", opened.import === 1 && !shown(fileMenu) && d.activeElement === fileTrigger);
+    fileTrigger.click();
+    fileItems().filter(function (item) { return item.dataset.act === "save"; })[0].click();
+    log("Save in the menu opens the save dialog", d.getElementById("save-dialog").open && !shown(fileMenu));
+    d.getElementById("save-dialog").close();
+    fileTrigger.click();
+    fileItems().filter(function (item) { return item.dataset.act === "open"; })[0].click();
+    log("Open in the menu asks for a project file", opened.open === 1 && !shown(fileMenu));
+
+    /* ⌘S and ⌘O (Ctrl on other keyboards). They must work inside a text
+       field too, or the browser saves or opens the page instead. */
+    const dialogOpen = function (id) { return d.getElementById(id).open; };
+    d.getElementById("save-dialog").open && d.getElementById("save-dialog").close();
+    const savedFromPage = pressOn(d.body, "s", { metaKey: true });
+    const save1 = dialogOpen("save-dialog");
+    d.getElementById("save-dialog").close();
+    const widthField = d.getElementById("c-width");
+    const savedFromField = pressOn(widthField, "s", { ctrlKey: true });
+    const save2 = dialogOpen("save-dialog");
+    d.getElementById("save-dialog").close();
+    const openedWith = pressOn(d.body, "o", { metaKey: true });
+    log("Cmd/Ctrl+S saves, from the page and from inside a field",
+      savedFromPage && save1 && savedFromField && save2);
+    log("Cmd/Ctrl+O opens a project", openedWith && opened.open === 2);
+    picker.click = realPickerClick;
+    MN.assets.openFolderPicker = realFolderPicker;
+
+    /* Every export, from the menu. The downloads are caught here, so nothing
+       is written to disk by the test. */
+    const exportItems = Array.prototype.slice.call(exportMenu.querySelectorAll('[role="menuitem"]'));
+    const kinds = exportItems.map(function (item) { return item.dataset.export || item.dataset.act; });
+    log("the export menu offers PNG 1× 2× 3×, the annotated PNG, layout.json, notes.md and Handoff, once each",
+      kinds.join(",") === "clean,clean,clean,annotated,json,notes,handoff");
+    const filled = Array.prototype.slice.call(d.querySelectorAll("#toolbar button.primary"));
+    log("the bar has one Export button, and it is the only filled one",
+      d.querySelectorAll('#toolbar [data-act="exportpng"]').length === 1 &&
+      filled.length === 2 && filled.every(function (button) { return button.closest(".split"); }));
+    log("each PNG in the menu says how many pixels it will be",
+      d.querySelector('[data-export-size="3"]').textContent === "1200 × 900 px" &&
+      d.querySelector('[data-export-size="1"]').textContent === "400 × 300 px",
+      d.querySelector('[data-export-size="3"]').textContent);
+
+    const realDownloadBlob = MN.core.downloadBlob;
+    const realDownloadText = MN.core.downloadText;
+    const realPng = MN.exporter.exportPng;
+    const downloads = [];
+    const renders = [];
+    MN.core.downloadBlob = function (blob, name) { downloads.push(name); };
+    MN.core.downloadText = function (text, name) { downloads.push(name); downloads.push(text); };
+    MN.exporter.exportPng = function (options) {
+      renders.push((options.annotated ? "annotated" : "clean") + ":" + options.tier);
+      return realPng.apply(this, arguments);
+    };
+    for (const item of exportItems) {
+      if (item.dataset.act === "handoff") continue;
+      exportTrigger.click();
+      item.click();
+      await pause(250);
+    }
+    const pngNames = downloads.filter(function (name) { return /\.png$/.test(name); });
+    log("each export item produces its own file",
+      renders.join(" ") === "clean:1 clean:2 clean:3 annotated:2" &&
+      pngNames.join(" ") === "layout.png layout.png layout.png layout-annotated.png" &&
+      downloads.indexOf("layout.json") >= 0 && downloads.indexOf("notes.md") >= 0,
+      renders.join(" "));
+    log("layout.json and notes.md are the real files",
+      JSON.parse(downloads[downloads.indexOf("layout.json") + 1]).format === "napkinetic/v1" &&
+      downloads[downloads.indexOf("notes.md") + 1].indexOf("is the design") >= 0);
+
+    /* The Export button runs whatever was exported last. */
+    const notesBefore = downloads.filter(function (name) { return name === "notes.md"; }).length;
+    d.getElementById("export-main").click();
+    await pause(250);
+    log("the Export button repeats the last export",
+      downloads.filter(function (name) { return name === "notes.md"; }).length === notesBefore + 1 &&
+      d.getElementById("export-main").getAttribute("aria-label") === "Export notes.md",
+      d.getElementById("export-main").getAttribute("aria-label"));
+    exportTrigger.click();
+    exportItems[2].click();
+    await pause(250);
+    d.getElementById("export-main").click();
+    await pause(250);
+    log("choosing an export changes what the Export button repeats",
+      renders.slice(-2).join(" ") === "clean:3 clean:3" &&
+      d.getElementById("export-main").getAttribute("aria-label") === "Export PNG 3×",
+      renders.slice(-2).join(" "));
+    MN.core.downloadBlob = realDownloadBlob;
+    MN.core.downloadText = realDownloadText;
+    MN.exporter.exportPng = realPng;
+
+    exportTrigger.click();
+    exportItems[exportItems.length - 1].click();
+    log("Handoff in the menu opens the handoff dialog, which holds the PNG size",
+      d.getElementById("handoff-dialog").open && !shown(exportMenu) &&
+      d.getElementById("handoff-dialog").contains(d.getElementById("export-tier")));
+    d.getElementById("handoff-dialog").close();
+
+    /* The same menu behaviour without the popover API, which is the path a
+       browser without it takes. */
+    const popover = { show: w.HTMLElement.prototype.showPopover, hide: w.HTMLElement.prototype.hidePopover };
+    delete w.HTMLElement.prototype.showPopover;
+    delete w.HTMLElement.prototype.hidePopover;
+    menuBehaviour("without the popover API");
+    w.HTMLElement.prototype.showPopover = popover.show;
+    w.HTMLElement.prototype.hidePopover = popover.hide;
   } catch (err) {
     log("unexpected error", false, err && err.message ? err.message : String(err));
   }

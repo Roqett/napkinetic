@@ -152,7 +152,7 @@ Notes have the same font fields as text, plus:
 
 Both are the same document.
 
-- **Save** (in the toolbar) writes a `.napkin.json` — the project, with a choice of whether to embed the images.
-- **Handoff** writes `layout.json` — the same document, without the image bytes, next to the two PNGs and `notes.md`.
+- **Save**, in the Napkinetic menu (or <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd>), writes a `.napkin.json` — the project, with a choice of whether to embed the images.
+- **Export**, in the top bar, writes `layout.json` — the same document, without the image bytes, next to the two PNGs and `notes.md`.
 
 So `layout.json` is the contract, and the `.napkin.json` is the contract plus, optionally, the pictures.

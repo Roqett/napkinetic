@@ -60,6 +60,12 @@ browser does not exit before the results are posted.
 | a bidi override is removed from the brief | what you see must be what the machine reads |
 | a note cannot start a section of its own | one note is one line in the brief |
 | no console errors | the gate for every phase |
+| the file actions are in one menu | New, Open, Save, History and Import folder have one home, and it is not the bar |
+| a menu opens, moves with the arrows, and Esc closes it | a menu is only useful if it works without a mouse; checked with and without the popover API |
+| a press outside, or on the button again, closes the menu | a menu that will not close is in the way |
+| the menu items run their actions, and Cmd/Ctrl+S and +O work | including from inside a text field, where the browser would otherwise save or open the page |
+| the export menu offers each export once, and each produces its file | PNG 1× 2× 3×, the annotated PNG, `layout.json`, `notes.md` |
+| the Export button repeats the last export | the usual export is one click |
 
 Last run: all pass in Chrome 152 and Firefox 156, macOS.
 

@@ -134,22 +134,11 @@
   }
 
   function wireViewControls() {
-    core.$('[data-act="import"]').addEventListener("click", function () {
-      MN.assets.openFolderPicker();
-    });
     core.$('[data-act="addtext"]').addEventListener("click", function () {
       MN.interact.placeText();
     });
     core.$('[data-act="addnote"]').addEventListener("click", function () {
       MN.interact.placeNote();
-    });
-    core.$('[data-act="exportpng"]').addEventListener("click", function () {
-      const tier = core.num(core.$("#export-tier").value) || 1;
-      MN.exporter.exportPng({ tier: tier, annotated: false }).then(function (result) {
-        setStatus("Exported " + result.name + " · " + result.width + " × " + result.height + " px");
-      }).catch(function (err) {
-        window.alert("The PNG could not be exported: " + (err && err.message ? err.message : "unknown error"));
-      });
     });
     core.$('[data-act="zoomin"]').addEventListener("click", function () {
       MN.stage.zoomIn(viewCentre());
@@ -176,8 +165,30 @@
 
   /* ---------- project actions ---------- */
 
+  /* An action can be offered in more than one place, so every element that
+     carries it gets the same handler. */
+  function onAct(act, handler) {
+    core.$$('[data-act="' + act + '"]').forEach(function (el) {
+      el.addEventListener("click", handler);
+    });
+  }
+
+  function saveProject() {
+    const dialog = core.$("#save-dialog");
+    if (dialog && typeof dialog.showModal === "function") dialog.showModal();
+    else MN.project.saveFile(false);
+  }
+
+  function openProject() {
+    core.$("#json-input").click();
+  }
+
   function wireProjectActions() {
-    core.$('[data-act="new"]').addEventListener("click", function () {
+    onAct("import", function () {
+      MN.assets.openFolderPicker();
+    });
+
+    onAct("new", function () {
       if (state.items.length || state.notes.length) {
         const ok = window.confirm("Clear the board? The imported images stay in the tray, and the board you have now is kept in the history.");
         if (!ok) return;
@@ -193,15 +204,8 @@
       setStatus("Board cleared. The images are still in the tray.");
     });
 
-    core.$('[data-act="save"]').addEventListener("click", function () {
-      const dialog = core.$("#save-dialog");
-      if (dialog && typeof dialog.showModal === "function") dialog.showModal();
-      else MN.project.saveFile(false);
-    });
-
-    core.$('[data-act="open"]').addEventListener("click", function () {
-      core.$("#json-input").click();
-    });
+    onAct("save", saveProject);
+    onAct("open", openProject);
 
     const jsonInput = core.$("#json-input");
     jsonInput.addEventListener("change", function (e) {
@@ -246,10 +250,26 @@
     });
 
     document.addEventListener("keydown", function (e) {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+
+      /* Save and Open mean the same thing in a text field as out of one, and
+         left alone the browser would save or open the page itself. */
+      if (key === "s") {
+        e.preventDefault();
+        saveProject();
+        return;
+      }
+      if (key === "o") {
+        e.preventDefault();
+        openProject();
+        return;
+      }
+
+      if (key !== "z") return;
       const tag = (e.target && e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const mod = e.metaKey || e.ctrlKey;
-      if (!mod || e.key.toLowerCase() !== "z") return;
       e.preventDefault();
       if (e.shiftKey) {
         if (S.redo()) setStatus("Redone");
@@ -259,13 +279,105 @@
     });
   }
 
+  /* ---------- export ---------- */
+
+  /* The Export button runs whatever was exported last, so the usual export
+     is one click. It starts as the clean PNG at 2×, the size the PNG button
+     and its select used to start at. */
+  let lastExport = { kind: "clean", tier: 2 };
+
+  /* The PNG size the Handoff dialog is set to. */
+  function exportTier() {
+    return core.num(core.$("#export-tier").value) || 1;
+  }
+
+  /* A clean PNG named in the menu carries its own size; anything else takes
+     the Handoff dialog's. */
+  function exportSpec(kind, tier) {
+    if (kind === "clean") return { kind: kind, tier: core.num(tier) || exportTier() };
+    if (kind === "annotated") return { kind: kind, tier: exportTier() };
+    return { kind: kind };
+  }
+
+  function exportLabel(spec) {
+    if (spec.kind === "clean") return "PNG " + spec.tier + "×";
+    if (spec.kind === "annotated") return "annotated PNG " + spec.tier + "×";
+    return spec.kind === "json" ? "layout.json" : "notes.md";
+  }
+
+  function produceExport(spec) {
+    const kind = spec.kind;
+    return kind === "clean" ? MN.handoff.downloadCleanPng(spec.tier)
+      : kind === "annotated" ? MN.handoff.downloadAnnotatedPng(spec.tier)
+      : kind === "json" ? Promise.resolve(MN.handoff.downloadJson())
+      : Promise.resolve(MN.handoff.downloadNotes());
+  }
+
+  function runExport(spec) {
+    return Promise.resolve(produceExport(spec)).then(function (result) {
+      lastExport = spec;
+      renderExportButton();
+      setStatus("Exported " + (result && result.name ? result.name : exportLabel(spec)) +
+        (result && result.width ? " · " + result.width + " × " + result.height + " px" : ""));
+    }).catch(function (err) {
+      window.alert("That file could not be exported: " + (err && err.message ? err.message : "unknown error"));
+    });
+  }
+
+  /* The Export button keeps its short name; what it will do is in its
+     tooltip and its accessible name, and changes with the last export. */
+  function renderExportButton() {
+    const main = core.$("#export-main");
+    if (!main) return;
+    const label = "Export " + exportLabel(lastExport);
+    main.setAttribute("aria-label", label);
+    main.title = label + " — the same export as last time. The ▾ button lists every export.";
+  }
+
+  /* Every PNG in the menu says how many pixels it will be, so the size is
+     never a guess. */
+  function renderExportMenu() {
+    core.$$("[data-export-size]").forEach(function (detail) {
+      const own = detail.dataset.exportSize;
+      const size = MN.exporter.canvasSizeFor(own === "annotated" ? exportTier() : core.num(own));
+      detail.textContent = size.width + " × " + size.height + " px";
+    });
+  }
+
+  function wireExport() {
+    core.$("#export-main").addEventListener("click", function () {
+      runExport(lastExport);
+    });
+    core.$$("#export-menu [data-export]").forEach(function (item) {
+      item.addEventListener("click", function () {
+        runExport(exportSpec(item.dataset.export, item.dataset.tier));
+      });
+    });
+    core.$("#export-tier").addEventListener("change", renderExportMenu);
+    renderExportButton();
+    renderExportMenu();
+  }
+
+  /* ---------- the menus ---------- */
+
+  function wireMenus() {
+    MN.menu.wire(core.$("#app-menu-button"), core.$("#file-menu"));
+    MN.menu.wire(core.$("#export-menu-button"), core.$("#export-menu"));
+
+    /* A shortcut hint names the key this keyboard has. */
+    const mac = /Mac/.test(navigator.platform || "");
+    core.$$(".menu-key").forEach(function (hint) {
+      hint.textContent = mac ? hint.dataset.mac : hint.dataset.other;
+    });
+  }
+
   /* ---------- the handoff ---------- */
 
   function wireHandoff() {
     const dialog = core.$("#handoff-dialog");
 
     function updateSize() {
-      const tier = core.num(core.$("#export-tier").value) || 1;
+      const tier = exportTier();
       const size = MN.exporter.canvasSizeFor(tier);
       const label = core.$("#handoff-size");
       if (label) {
@@ -275,27 +387,16 @@
       }
     }
 
-    core.$('[data-act="handoff"]').addEventListener("click", function () {
+    onAct("handoff", function () {
       updateSize();
       if (dialog && typeof dialog.showModal === "function") dialog.showModal();
     });
     core.$("#close-handoff").addEventListener("click", function () { dialog.close(); });
     core.$("#export-tier").addEventListener("change", updateSize);
 
-    core.$$("[data-export]").forEach(function (button) {
+    core.$$("#handoff-dialog [data-export]").forEach(function (button) {
       button.addEventListener("click", function () {
-        const tier = core.num(core.$("#export-tier").value) || 1;
-        const kind = button.dataset.export;
-        const work = kind === "clean" ? MN.handoff.downloadCleanPng(tier)
-          : kind === "annotated" ? MN.handoff.downloadAnnotatedPng(tier)
-          : kind === "json" ? Promise.resolve(MN.handoff.downloadJson())
-          : Promise.resolve(MN.handoff.downloadNotes());
-        Promise.resolve(work).then(function (result) {
-          setStatus("Downloaded " + (result && result.name ? result.name : kind) +
-            (result && result.width ? " · " + result.width + " × " + result.height + " px" : ""));
-        }).catch(function (err) {
-          window.alert("That file could not be produced: " + (err && err.message ? err.message : "unknown error"));
-        });
+        runExport(exportSpec(button.dataset.export));
       });
     });
 
@@ -405,6 +506,8 @@
     wireCanvasControls();
     wireViewControls();
     wireProjectActions();
+    wireMenus();
+    wireExport();
     wireHandoff();
     wireShortcuts();
     wireHistory();
@@ -413,6 +516,7 @@
     S.on("change", function () {
       updateEmptyState();
       renderCanvasControls();
+      renderExportMenu();
     });
     setStatus("Ready — import a folder of images, then set the canvas.");
   }
