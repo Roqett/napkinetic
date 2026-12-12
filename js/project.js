@@ -745,13 +745,20 @@
         restored.push(prepared.get(id));
         continue;
       }
-      if (existing.has(id)) {
-        restored.push(existing.get(id));
+      const embedded = raw.embedded && typeof raw.data === "string";
+      /* An existing record is only reusable if it still has bytes. A board
+         opened once as a link leaves 49 missing records with the same ids;
+         opening the embedded copy afterwards must revive them, not reuse
+         the hole. */
+      const old = existing.get(id);
+      if (old && (!embedded || old.blob || old.url)) {
+        restored.push(old);
         continue;
       }
-      const url = raw.embedded && typeof raw.data === "string"
-        ? URL.createObjectURL(dataUrlToBlob(raw.data))
-        : null;
+      /* Keep the Blob as well as the object URL: autosave writes blobs to
+         IndexedDB, and without one the images vanish on the next reload. */
+      const blob = embedded ? dataUrlToBlob(raw.data) : null;
+      const url = blob ? URL.createObjectURL(blob) : null;
       restored.push({
         id: id,
         name: typeof raw.name === "string" ? raw.name : "Missing image",
@@ -759,7 +766,7 @@
         mime: typeof raw.mime === "string" ? raw.mime : "image/png",
         width: Math.max(0, clampNumber(raw.width, 0, 0, 1e6)),
         height: Math.max(0, clampNumber(raw.height, 0, 0, 1e6)),
-        blob: null,
+        blob: blob,
         url: url,
         missing: !url,
       });

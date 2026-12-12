@@ -166,6 +166,38 @@ function readCurrent(frame) {
     log("an empty board did not overwrite the stored one",
       !!(storedAfterEmpty && storedAfterEmpty.doc.items.length === 1),
       "items=" + (storedAfterEmpty ? storedAfterEmpty.doc.items.length : 0));
+
+    /* 9. An embedded project must revive a missing asset with the same id,
+          and keep its Blob so the autosave actually stores the bytes. */
+    const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=";
+    wA.MN.state.state.assets.push({
+      id: "revive", name: "revive.png", path: "revive.png", mime: "image/png",
+      width: 1, height: 1, blob: null, url: null, missing: true,
+    });
+    await wA.MN.project.loadDocument({
+      format: "napkinetic/v1",
+      name: "revive test",
+      canvas: {
+        width: 100, height: 100, unit: "px", scale: 1,
+        background: { type: "color", value: "#ffffff" },
+        underlay: { assetId: null, opacity: 0.25 },
+      },
+      assets: [{
+        id: "revive", name: "revive.png", path: "revive.png", mime: "image/png",
+        width: 1, height: 1, embedded: true, data: pixel,
+      }],
+      items: [{
+        id: "i1", kind: "image", assetId: "revive", x: 0, y: 0, w: 10, h: 10,
+        rotation: 0, opacity: 1, locked: false,
+      }],
+      notes: [],
+    });
+    const revived = wA.MN.state.state.assets.find(function (a) { return a.id === "revive"; });
+    log("an embedded asset revives a missing record",
+      !!revived && !revived.missing && !!revived.url,
+      revived ? "missing=" + revived.missing + " url=" + !!revived.url : "no asset");
+    log("an embedded asset keeps a blob for autosave", !!revived && !!revived.blob,
+      revived ? "blob=" + !!revived.blob : "no asset");
   } catch (err) {
     log("unexpected error", false, err && err.message ? err.message : String(err));
   }
