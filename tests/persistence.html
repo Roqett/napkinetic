@@ -198,6 +198,33 @@ function readCurrent(frame) {
       revived ? "missing=" + revived.missing + " url=" + !!revived.url : "no asset");
     log("an embedded asset keeps a blob for autosave", !!revived && !!revived.blob,
       revived ? "blob=" + !!revived.blob : "no asset");
+
+    /* 10. Opening a project must keep the built-in symbol library, which is
+           not stored in the project file. */
+    wA.MN.symbols.install();
+    wA.MN.assets.renderTray();
+    const symBefore = wA.MN.state.state.assets.filter(function (a) {
+      return a.id.indexOf("sym-") === 0;
+    }).length;
+    const symbolFile = new wA.File([JSON.stringify({
+      format: "napkinetic/v1",
+      name: "symbol test",
+      canvas: {
+        width: 100, height: 100, unit: "px", scale: 1,
+        background: { type: "color", value: "#ffffff" },
+        underlay: { assetId: null, opacity: 0.25 },
+      },
+      assets: [],
+      items: [],
+      notes: [],
+    })], "symbols.napkin.json", { type: "application/json" });
+    await wA.MN.project.openFile(symbolFile);
+    const symAfter = wA.MN.state.state.assets.filter(function (a) {
+      return a.id.indexOf("sym-") === 0;
+    }).length;
+    log("opening a project keeps the symbol library",
+      symBefore > 0 && symAfter === symBefore,
+      symBefore + " -> " + symAfter);
   } catch (err) {
     log("unexpected error", false, err && err.message ? err.message : String(err));
   }

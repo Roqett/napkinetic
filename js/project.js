@@ -809,6 +809,12 @@
       throw new Error("That file could not be read as JSON.");
     }
     const result = await loadDocument(doc);
+    /* The symbol library is built in, not part of the project. Loading a
+       project replaces the tray, so put the library back and redraw. */
+    if (MN.symbols) {
+      MN.symbols.install();
+      MN.assets.renderTray();
+    }
     layoutDirty = true;
     return result;
   }
@@ -823,6 +829,10 @@
     if (!entry) throw new Error("That snapshot is gone.");
     await writeHistory(documentOf(), "before restore");
     await loadDocument(entry.doc, { silent: true });
+    if (MN.symbols) {
+      MN.symbols.install();
+      MN.assets.renderTray();
+    }
     layoutDirty = true;
     conflict = null;
     otherTabUpdated = false;
