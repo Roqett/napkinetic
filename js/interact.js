@@ -319,12 +319,16 @@
 
   let marquee = null;
 
-  function startMarquee(e) {
+  function startMarquee(e, fallback) {
     const p = MN.stage.toCanvas(e.clientX, e.clientY);
     marquee = {
       x0: p.x, y0: p.y, x1: p.x, y1: p.y,
       additive: e.shiftKey || e.metaKey || e.ctrlKey,
       moved: false,
+      /* A locked object cannot be dragged, so a press on one starts a
+         marquee. A click that does not move still selects it, which is how
+         a locked background is reached to unlock it. */
+      fallback: fallback || null,
     };
     window.addEventListener("pointermove", onMarqueeMove);
     window.addEventListener("pointerup", onMarqueeUp, { once: true });
@@ -348,6 +352,11 @@
     drawMarquee();
 
     if (!box.moved) {
+      /* A press on a locked object is still a click on that object. */
+      if (box.fallback) {
+        S.select(objectType(box.fallback), box.fallback.id);
+        return;
+      }
       /* A click on empty canvas clears the selection, unless it was an
          additive one. */
       if (!box.additive) S.deselect();
@@ -362,7 +371,12 @@
       return obj.x + obj.w >= left && obj.x <= right && obj.y + obj.h >= top && obj.y <= bottom;
     };
 
-    const hits = state.items.filter(inside).concat(state.notes.filter(inside));
+    /* A locked object is pinned, not part of the move. Sweeping it into the
+       selection would make the count lie and would sweep in a full-canvas
+       locked ground every time. */
+    const hits = state.items.filter(function (obj) {
+      return !obj.locked && inside(obj);
+    }).concat(state.notes.filter(inside));
     const ids = hits.map(function (obj) { return obj.id; });
     if (box.additive) {
       const next = S.selectedIds();
@@ -428,6 +442,12 @@
       }
       if (additive) {
         S.toggleSelection(obj.id);
+        return;
+      }
+      /* The full-canvas ground is locked. Dragging from it is a marquee, not
+         a dead press; a click still selects it so it can be unlocked. */
+      if (obj.locked) {
+        startMarquee(e, obj);
         return;
       }
       startDrag(e, obj, "move");

@@ -116,6 +116,26 @@ frame.addEventListener("load", function () {
   w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: boardRect.left + 500, clientY: boardRect.top + 300, bubbles: true, pointerId: 6, buttons: 1 }));
   log("a click on empty canvas clears the selection", S.selectedCount() === 0, S.selectedIds().join(","));
 
+  /* A locked full-canvas background must not eat the marquee. Pressing it
+     starts a marquee; a click still selects it. */
+  setup();
+  state.items.unshift(rect("BG", 0, 0, 600, 400));
+  state.items[0].locked = true;
+  S.commit("locked background");
+  const bgEl = MN.items.elementFor("BG");
+  bgEl.dispatchEvent(new w.PointerEvent("pointerdown", { clientX: boardRect.left + 10, clientY: boardRect.top + 10, bubbles: true, cancelable: true, pointerId: 10, button: 0, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointermove", { clientX: boardRect.left + 260, clientY: boardRect.top + 140, bubbles: true, pointerId: 10, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: boardRect.left + 260, clientY: boardRect.top + 140, bubbles: true, pointerId: 10, buttons: 1 }));
+  log("a marquee starts on a locked background, which stays out of it",
+    S.selectedCount() === 2 && S.isSelected("A") && S.isSelected("B") && !S.isSelected("BG"),
+    S.selectedIds().join(","));
+
+  S.setSelection([]);
+  bgEl.dispatchEvent(new w.PointerEvent("pointerdown", { clientX: boardRect.left + 500, clientY: boardRect.top + 300, bubbles: true, cancelable: true, pointerId: 11, button: 0, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: boardRect.left + 500, clientY: boardRect.top + 300, bubbles: true, pointerId: 11, buttons: 1 }));
+  log("a click still selects a locked background",
+    S.selectedCount() === 1 && S.isSelected("BG"), S.selectedIds().join(","));
+
   /* The arrow keys nudge the whole group. */
   setup();
   S.setSelection(["A", "B"]);

@@ -120,54 +120,11 @@
     });
     frag.appendChild(row("Name", nameInput));
 
-    /* The canvas size belongs here as well as in the toolbar: this panel is
-       where you look for the canvas, and it should not be a dead end. */
-    const unit = unitLabel();
-    const widthInput = numberField("i-cw", c.width, { min: 0.01, step: "any", label: "Canvas width" });
-    const heightInput = numberField("i-ch", c.height, { min: 0.01, step: "any", label: "Canvas height" });
-    const unitSelect = core.el("select", { id: "i-cu", "aria-label": "Canvas unit" },
-      Object.keys(MN.units.UNITS).map(function (name) {
-        return core.el("option", { value: name, text: name });
-      }));
-    unitSelect.value = c.unit;
-    const scaleInput = numberField("i-cs", c.scale, { min: 0.0001, step: "any", label: "Pixels per canvas unit" });
-
-    function setCanvas(patch, label) {
-      Object.assign(state.canvas, patch);
-      S.commit(label);
-      MN.stage.applyView();
-      if (MN.app.renderCanvasControls) MN.app.renderCanvasControls();
-    }
-
-    widthInput.addEventListener("change", function () {
-      setCanvas({ width: Math.max(0.01, core.num(widthInput.value)) }, "canvas width");
-    });
-    heightInput.addEventListener("change", function () {
-      setCanvas({ height: Math.max(0.01, core.num(heightInput.value)) }, "canvas height");
-    });
-    unitSelect.addEventListener("change", function () {
-      const next = unitSelect.value;
-      const previous = state.canvas.unit;
-      const patch = { unit: next };
-      if (state.canvas.scale === MN.units.UNITS[previous].defaultScale) {
-        patch.scale = MN.units.UNITS[next].defaultScale;
-      }
-      if (state.view.gridSize === MN.units.UNITS[previous].defaultGrid) {
-        state.view.gridSize = MN.units.UNITS[next].defaultGrid;
-      }
-      setCanvas(patch, "canvas unit");
-      render();
-    });
-    scaleInput.addEventListener("change", function () {
-      setCanvas({ scale: Math.max(0.0001, core.num(scaleInput.value)) }, "canvas scale");
-    });
-
-    frag.appendChild(row("Width", widthInput, unit));
-    frag.appendChild(row("Height", heightInput, unit));
-    frag.appendChild(row("Unit", unitSelect));
-    frag.appendChild(row("Scale", scaleInput, "px/unit"));
+    /* The canvas size, unit and scale live in the top strip, where they are
+       always in reach. They are not repeated here: one control, one home.
+       The summary below is a readout, not a second editor. */
     frag.appendChild(core.el("p", { class: "hint small" }, [
-      document.createTextNode("Changing the size does not move anything. The export follows the new size."),
+      document.createTextNode("Canvas size, unit and scale are in the strip above. Changing the size does not move anything."),
     ]));
 
     frag.appendChild(core.el("p", { class: "summary" }, [
@@ -695,30 +652,39 @@
 
   /* ---------- render ---------- */
 
+  /* One context at a time: the canvas settings when nothing is selected, the
+     selected object's numbers when something is. Two stacked sections meant
+     the one the user wanted was always the one below the fold. */
   function render() {
     if (!bodyEl) return;
     const active = document.activeElement;
     const activeId = active && bodyEl.contains(active) ? active.id : null;
     const activeStart = active && active.selectionStart;
 
-    bodyEl.textContent = "";
-    bodyEl.appendChild(buildCanvasSection());
-    bodyEl.appendChild(section("Selection"));
-
     const item = S.selectedItem();
     const note = S.selectedNote();
     const count = S.selectedCount();
-    if (count > 1) {
-      bodyEl.appendChild(buildGroupSection(count));
-    } else if (item) {
-      bodyEl.appendChild(buildItemSection(item));
-      if (item.kind === "text") bodyEl.appendChild(buildTextSection(item, false));
-      if (item.kind === "shape") bodyEl.appendChild(buildShapeSection(item));
-    } else if (note) {
-      bodyEl.appendChild(buildItemSection(note));
-      bodyEl.appendChild(buildTextSection(note, true));
+
+    bodyEl.textContent = "";
+
+    if (count === 0) {
+      bodyEl.appendChild(buildCanvasSection());
     } else {
-      bodyEl.appendChild(buildHint());
+      /* A way back that does not need a keyboard. Escape also deselects. */
+      bodyEl.appendChild(button("‹ Canvas settings", function () { S.deselect(); }, "quiet"));
+      bodyEl.appendChild(section("Selection"));
+      if (count > 1) {
+        bodyEl.appendChild(buildGroupSection(count));
+      } else if (item) {
+        bodyEl.appendChild(buildItemSection(item));
+        if (item.kind === "text") bodyEl.appendChild(buildTextSection(item, false));
+        if (item.kind === "shape") bodyEl.appendChild(buildShapeSection(item));
+      } else if (note) {
+        bodyEl.appendChild(buildItemSection(note));
+        bodyEl.appendChild(buildTextSection(note, true));
+      } else {
+        bodyEl.appendChild(buildHint());
+      }
     }
 
     if (activeId) {
