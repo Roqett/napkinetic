@@ -13,15 +13,17 @@
 
   let drag = null;
 
-  /* One rule, documented in SHORTCUTS.md: an item's centre always stays on
-     the canvas, so half of it may hang off the edge but it can never be
-     lost. */
+  /* One rule, documented in SHORTCUTS.md: an item's centre stays within one
+     canvas-width/height of the canvas, so it can be parked on the pasteboard
+     beside the canvas without being lost. */
   function clampItem(item) {
     const c = state.canvas;
     item.w = core.clamp(item.w, MIN_SIZE, c.width * 4);
     item.h = core.clamp(item.h, MIN_SIZE, c.height * 4);
-    item.x = core.clamp(item.x, -item.w / 2, c.width - item.w / 2);
-    item.y = core.clamp(item.y, -item.h / 2, c.height - item.h / 2);
+    const padX = c.width;
+    const padY = c.height;
+    item.x = core.clamp(item.x, -padX - item.w / 2, c.width + padX - item.w / 2);
+    item.y = core.clamp(item.y, -padY - item.h / 2, c.height + padY - item.h / 2);
   }
 
   /* ---------- placement ---------- */
@@ -452,6 +454,24 @@
       }
       startDrag(e, obj, "move");
     });
+
+    /* The workspace around the board is a selection surface too. Artwork
+       parked outside the canvas cannot be reached with a box that only
+       starts on the canvas. */
+    const viewport = core.$("#viewport");
+    if (viewport) {
+      viewport.addEventListener("pointerdown", function (e) {
+        if (e.button !== 0) return;
+        /* Space-drag pans; the rulers are chrome; the board (including every
+           item, which is a DOM descendant) handles its own presses. */
+        if (viewport.classList.contains("pannable")) return;
+        const target = e.target;
+        if (target === viewport && (e.offsetX >= viewport.clientWidth || e.offsetY >= viewport.clientHeight)) return;
+        if (target.closest && (target.closest("#board") ||
+            target.closest(".ruler") || target.closest("#ruler-corner"))) return;
+        startMarquee(e);
+      });
+    }
   }
 
   function wireTray() {

@@ -40,7 +40,7 @@ One canvas unit is one unit of the canvas: a point on a pt canvas, a millimetre 
 
 These are the decisions that are not obvious, written down once:
 
-- **An item's centre always stays on the canvas.** Half an item may hang off an edge, but it can never be lost off the board.
+- **An item's centre stays within one canvas-width/height of the canvas.** It can be parked on the pasteboard beside the canvas, but it cannot be lost out of reach. Anything outside the canvas is visible in the workspace around it.
 - **The inspector shows both units.** The field holds the canvas unit; the number beside it is the same value in board pixels. The canvas has one scale, so the two are always proportional — there is nothing to link and nothing to switch.
 - **A newly placed asset comes in at its own size**: its pixels divided by the canvas scale. If your artwork is exported at twice the size — the `@2x` files that iOS and macOS apps ship — set **Asset ratio** to `2` in the inspector and everything lands at half that. The Redline panel assets are the reason it is there.
 - **An underlay is a tracing aid, not artwork.** Pick any image from the tray as the underlay and it is drawn faintly under everything, so you can place things against the real thing. Like the grid and the guides, it never reaches the exported PNG.

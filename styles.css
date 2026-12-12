@@ -491,12 +491,16 @@ body.dropping::after {
 
 #board {
   position: relative;
-  overflow: hidden;
+  /* Artwork outside the canvas stays visible in the workspace around it.
+     The canvas edge is the border; the pasteboard is everything else. */
+  overflow: visible;
   background: var(--canvas);
   border: 1px solid var(--glass-line);
   border-radius: 8px;
   box-shadow: 0 30px 70px rgba(0, 0, 0, .45), 0 0 0 1px rgba(0, 0, 0, .25);
 }
+
+#bg, #grid, #underlay { border-radius: inherit; }
 
 #bg, #grid, #items, #notes, #guides, #underlay, #marquee { position: absolute; inset: 0; }
 

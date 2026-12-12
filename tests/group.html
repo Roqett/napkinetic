@@ -136,6 +136,39 @@ frame.addEventListener("load", function () {
   log("a click still selects a locked background",
     S.selectedCount() === 1 && S.isSelected("BG"), S.selectedIds().join(","));
 
+  /* Artwork parked outside the canvas stays visible, can be boxed from the
+     workspace, and can be dragged further out without being clamped back. */
+  setup();
+  state.canvas.width = 170;
+  state.canvas.height = 300;
+  state.items = [rect("A", 40, 60, 60, 40), rect("OUT", 200, 60, 60, 40)];
+  S.commit("workspace setup");
+  const boardNow = doc.querySelector("#board");
+  const boardNowRect = boardNow.getBoundingClientRect();
+  const outEl = MN.items.elementFor("OUT");
+  const outRect = outEl.getBoundingClientRect();
+  log("artwork outside the canvas is visible",
+    getComputedStyle(boardNow).overflow === "visible" && outRect.left > boardNowRect.right,
+    "overflow=" + getComputedStyle(boardNow).overflow + " left=" + outRect.left + " boardRight=" + boardNowRect.right);
+
+  const viewport = doc.querySelector("#viewport");
+  const startX = boardNowRect.right + 100;
+  const startY = boardNowRect.top + 130;
+  viewport.dispatchEvent(new w.PointerEvent("pointerdown", { clientX: startX, clientY: startY, bubbles: true, cancelable: true, pointerId: 12, button: 0, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointermove", { clientX: startX - 80, clientY: startY - 80, bubbles: true, pointerId: 12, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: startX - 80, clientY: startY - 80, bubbles: true, pointerId: 12, buttons: 1 }));
+  log("a marquee from the workspace selects off-canvas artwork",
+    S.selectedCount() === 1 && S.isSelected("OUT"), S.selectedIds().join(","));
+
+  const outBefore = state.items[1].x;
+  const outRect2 = outEl.getBoundingClientRect();
+  outEl.dispatchEvent(new w.PointerEvent("pointerdown", { clientX: outRect2.left + 10, clientY: outRect2.top + 10, bubbles: true, cancelable: true, pointerId: 13, button: 0, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointermove", { clientX: outRect2.left + 90, clientY: outRect2.top + 10, bubbles: true, pointerId: 13, buttons: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: outRect2.left + 90, clientY: outRect2.top + 10, bubbles: true, pointerId: 13, buttons: 1 }));
+  log("off-canvas artwork can be dragged further out",
+    state.items[1].x > outBefore && state.items[1].x > state.canvas.width,
+    outBefore + " -> " + state.items[1].x);
+
   /* The arrow keys nudge the whole group. */
   setup();
   S.setSelection(["A", "B"]);
