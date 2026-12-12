@@ -33,7 +33,7 @@
   --control: rgba(255, 255, 255, .06);
   --control-hover: rgba(255, 255, 255, .12);
   --control-line: rgba(255, 255, 255, .10);
-  --radius: 14px;
+  --radius: 12px;
   --blur: 24px;
 }
 
@@ -160,10 +160,10 @@ input[type="color"] {
 
 #app {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 264px;
+  grid-template-columns: 224px minmax(0, 1fr) 248px;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px;
+  gap: 7px;
+  padding: 7px;
   height: 100dvh;
   /* The wallpaper the glass sits on. */
   background:
@@ -193,15 +193,16 @@ input[type="color"] {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  row-gap: 6px;
-  gap: 8px;
-  padding: 7px 12px;
+  flex-wrap: nowrap;
+  row-gap: 4px;
+  gap: 5px;
+  padding: 4px 8px;
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
   scrollbar-width: thin;
 }
+#toolbar::-webkit-scrollbar { height: 6px; }
 
 .brand {
   font-weight: 700;
@@ -215,6 +216,27 @@ input[type="color"] {
 .sep { width: 1px; height: 22px; background: var(--line); flex: none; }
 
 .toolgroup { display: flex; align-items: center; gap: 6px; flex: none; }
+
+/* The strip is a working tool, not a shelf. Controls are a size down so the
+   canvas keeps the room. */
+#toolbar button,
+#toolbar select,
+#toolbar input[type="number"] {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+#toolbar select { padding-right: 20px; background-position: calc(100% - 11px) 52%, calc(100% - 7px) 52%; }
+#toolbar input[type="number"] { width: 56px; }
+#toolbar .sep { height: 18px; }
+#toolbar .toolgroup { gap: 4px; }
+#toolbar .brand { font-size: 11px; }
+#toolbar .tfield { gap: 3px; font-size: 10.5px; }
+#toolbar .tfield > span:first-child { width: 26px; }
+#toolbar .thint { font-size: 9px; }
+#toolbar .check { gap: 3px; font-size: 10.5px; }
+#toolbar .zoomlabel { min-width: 36px; font-size: 10.5px; }
+#toolbar #status { font-size: 10.5px; padding-left: 8px; }
 
 .tfield { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
 .tfield > span:first-child { width: 34px; text-align: right; }
@@ -852,6 +874,9 @@ dialog p { margin: 0 0 14px; font-size: 12px; }
 .handoff-actions { display: flex; gap: 8px; margin-top: 14px; }
 
 @media (max-width: 1000px) {
-  #app { grid-template-columns: 200px minmax(0, 1fr) 224px; }
+  /* A narrow window cannot hold the strip on one line without hiding
+     buttons, so it wraps; nothing is pushed off-screen. */
+  #toolbar { flex-wrap: wrap; }
+  #app { grid-template-columns: 184px minmax(0, 1fr) 208px; }
   #status { display: none; }
 }
